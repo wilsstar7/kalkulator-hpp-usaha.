@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator HPP & Proyeksi Laba</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            margin-bottom: 1.5rem;
+        }
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        .input-label {
+            display: block;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 0.5rem;
+            transition: border-color 0.2s;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: center;
+        }
+        .btn-primary {
+            background-color: #3B82F6;
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: #2563EB;
+        }
+        .btn-secondary {
+            background-color: #E5E7EB;
+            color: #374151;
+        }
+        .btn-secondary:hover {
+            background-color: #D1D5DB;
+        }
+        .total-display {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1F2937;
+        }
+        .total-label {
+            font-size: 0.875rem;
+            color: #6B7280;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-6xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-900">Kalkulator HPP & Proyeksi Laba</h1>
+            <p class="text-lg text-gray-600 mt-2">Hitung biaya produksi dan rencanakan target penjualan Anda dengan mudah.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Kolom Kiri: Input Data -->
+            <div>
+                <!-- 1 & 2. Informasi Produk -->
+                <div class="card">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">1. Informasi Produk</h2>
+                    <div class="input-group">
+                        <label for="productName" class="input-label">Nama Produk</label>
+                        <input type="text" id="productName" class="input-field" placeholder="Contoh: Kopi Susu Gula Aren">
+                    </div>
+                    <div class="input-group">
+                        <label for="productType" class="input-label">Jenis Produk</label>
+                        <select id="productType" class="input-field">
+                            <option value="fnb">Food & Beverage (FnB)</option>
+                            <option value="fashion">Fashion</option>
+                            <option value="other">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3. Biaya Variabel (Variable Cost) -->
+                <div class="card">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">2. Biaya Variabel (per Produk)</h2>
+                    <div id="variableCostsContainer">
+                        <!-- Initial variable cost rows will be added by JS -->
+                    </div>
+                    <button id="addVariableCost" class="btn btn-secondary w-full mt-4">+ Tambah Komponen Biaya Variabel</button>
+                    <div class="mt-6 text-right">
+                         <p class="total-label">Total Biaya Variabel per Produk</p>
+                         <p id="totalVariableCost" class="total-display">Rp 0</p>
+                    </div>
+                </div>
+
+                <!-- 4. Alokasi Biaya Tetap (Fixed Cost) -->
+                <div class="card">
+                     <h2 class="text-2xl font-semibold mb-4 border-b pb-2">3. Alokasi Biaya Tetap (per Bulan)</h2>
+                    <div class="input-group">
+                        <label for="salesTarget" class="input-label">Jumlah Target Penjualan per Bulan (unit)</label>
+                        <input type="number" id="salesTarget" class="input-field" placeholder="Contoh: 1000" value="1000">
+                    </div>
+                    <div id="fixedCostsContainer">
+                        <!-- Initial fixed cost rows will be added by JS -->
+                    </div>
+                    <button id="addFixedCost" class="btn btn-secondary w-full mt-4">+ Tambah Komponen Biaya Tetap</button>
+                    <div class="mt-6 text-right">
+                        <p class="total-label">Total Alokasi Biaya Tetap per Produk</p>
+                        <p id="totalFixedCostAllocation" class="total-display">Rp 0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Hasil & Proyeksi -->
+            <div>
+                <!-- Hasil HPP -->
+                 <div class="card bg-blue-600 text-white sticky top-8">
+                    <h2 class="text-2xl font-semibold mb-2 border-b border-blue-400 pb-2">Harga Pokok Penjualan (HPP) per Produk</h2>
+                    <p class="text-5xl font-bold" id="totalHPP">Rp 0</p>
+                    <p class="text-blue-200 mt-2">Total Biaya Variabel + Total Alokasi Biaya Tetap</p>
+                </div>
+
+                <!-- 5. Saran Harga Jual -->
+                <div class="card">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">4. Saran Harga Jual & Profit</h2>
+                    <div id="sellingPriceSuggestions">
+                        <!-- Price suggestions will be generated by JS -->
+                    </div>
+                </div>
+
+                <!-- 6 & 7. Target & Proyeksi Penjualan -->
+                <div class="card">
+                     <h2 class="text-2xl font-semibold mb-4 border-b pb-2">5. Proyeksi Penjualan Bulanan</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="input-group">
+                            <label for="targetNetProfit" class="input-label">Target Laba Bersih/Bulan</label>
+                            <input type="number" id="targetNetProfit" class="input-field" placeholder="Contoh: 10000000" value="5000000">
+                        </div>
+                        <div class="input-group">
+                            <label for="chosenSellingPrice" class="input-label">Harga Jual Pilihan</label>
+                            <input type="number" id="chosenSellingPrice" class="input-field" placeholder="Pilih atau masukkan harga">
+                        </div>
+                    </div>
+                    <div class="mt-6 grid grid-cols-2 md:grid-cols-3 gap-6 text-center">
+                        <div>
+                            <p class="total-label">Target Jual / Hari</p>
+                            <p id="dailySalesTarget" class="total-display">0 unit</p>
+                        </div>
+                        <div>
+                            <p class="total-label">Potensi Omset / Bulan</p>
+                            <p id="monthlyRevenue" class="total-display">Rp 0</p>
+                        </div>
+                        <div>
+                            <p class="total-label">Total Biaya Produksi / Bulan</p>
+                            <p id="monthlyProductionCost" class="total-display">Rp 0</p>
+                        </div>
+                        <div>
+                            <p class="total-label">Total Biaya Tetap / Bulan</p>
+                            <p id="monthlyFixedCost" class="total-display">Rp 0</p>
+                        </div>
+                        <div class="col-span-2 md:col-span-1">
+                            <p class="total-label">Proyeksi Laba Bersih / Bulan</p>
+                            <p id="projectedNetProfit" class="total-display text-green-600">Rp 0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grafik Proyeksi -->
+                <div class="card">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">6. Grafik Proyeksi Laba</h2>
+                    <canvas id="projectionChart"></canvas>
+                </div>
+
+                <!-- Tombol Simpan -->
+                <div class="card text-center">
+                    <button id="saveButton" class="btn btn-primary w-full md:w-auto">Simpan Perhitungan</button>
+                    <p class="text-sm text-gray-500 mt-3">Ini akan menghasilkan ringkasan data yang bisa Anda salin dan simpan.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const variableCostsContainer = document.getElementById('variableCostsContainer');
+    const addVariableCostBtn = document.getElementById('addVariableCost');
+    const fixedCostsContainer = document.getElementById('fixedCostsContainer');
+    const addFixedCostBtn = document.getElementById('addFixedCost');
+    const allInputs = document.querySelectorAll('input, select');
+    const salesTargetInput = document.getElementById('salesTarget');
+    const sellingPriceSuggestions = document.getElementById('sellingPriceSuggestions');
+    const chosenSellingPriceInput = document.getElementById('chosenSellingPrice');
+    const targetNetProfitInput = document.getElementById('targetNetProfit');
+    const saveButton = document.getElementById('saveButton');
+    
+    let chart;
+
+    // --- INITIALIZATION ---
+    function initialize() {
+        // Add initial 5 variable cost rows
+        for (let i = 0; i < 5; i++) {
+            addVariableCostRow();
+        }
+        // Add initial 3 fixed cost rows
+        for (let i = 0; i < 3; i++) {
+            addFixedCostRow();
+        }
+        createChart();
+        recalculateAll();
+    }
+
+    // --- DYNAMIC ROW CREATION ---
+    const addVariableCostRow = () => {
+        const div = document.createElement('div');
+        div.className = 'grid grid-cols-7 gap-2 mb-2 items-center';
+        div.innerHTML = `
+            <input type="text" class="input-field col-span-4" placeholder="Nama Biaya Variabel">
+            <input type="number" class="input-field col-span-2 variable-cost-price text-right" placeholder="Harga" value="0">
+            <button class="text-red-500 hover:text-red-700 font-bold col-span-1 remove-row">X</button>
+        `;
+        variableCostsContainer.appendChild(div);
+        div.querySelector('.remove-row').addEventListener('click', () => {
+            div.remove();
+            recalculateAll();
+        });
+    };
+
+    const addFixedCostRow = () => {
+        const div = document.createElement('div');
+        div.className = 'grid grid-cols-7 gap-2 mb-2 items-center';
+        div.innerHTML = `
+            <input type="text" class="input-field col-span-4" placeholder="Nama Biaya Tetap">
+            <input type="number" class="input-field col-span-2 fixed-cost-price text-right" placeholder="Total/Bulan" value="0">
+            <button class="text-red-500 hover:text-red-700 font-bold col-span-1 remove-row">X</button>
+        `;
+        fixedCostsContainer.appendChild(div);
+        div.querySelector('.remove-row').addEventListener('click', () => {
+            div.remove();
+            recalculateAll();
+        });
+    };
+
+    // --- EVENT LISTENERS ---
+    addVariableCostBtn.addEventListener('click', addVariableCostRow);
+    addFixedCostBtn.addEventListener('click', addFixedCostRow);
+    allInputs.forEach(input => {
+        input.addEventListener('input', recalculateAll);
+    });
+    // Add event listener to containers for dynamically added inputs
+    variableCostsContainer.addEventListener('input', recalculateAll);
+    fixedCostsContainer.addEventListener('input', recalculateAll);
+
+
+    // --- CALCULATION FUNCTIONS ---
+    const formatCurrency = (value) => {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(value);
+    };
+
+    const calculateVariableCosts = () => {
+        let total = 0;
+        document.querySelectorAll('.variable-cost-price').forEach(input => {
+            total += parseFloat(input.value) || 0;
+        });
+        document.getElementById('totalVariableCost').innerText = formatCurrency(total);
+        return total;
+    };
+    
+    const calculateFixedCosts = () => {
+        let total = 0;
+        document.querySelectorAll('.fixed-cost-price').forEach(input => {
+            total += parseFloat(input.value) || 0;
+        });
+        return total;
+    }
+
+    const calculateFixedCostAllocation = (totalFixedCost) => {
+        const salesTarget = parseFloat(salesTargetInput.value) || 1;
+        const allocation = totalFixedCost / salesTarget;
+        document.getElementById('totalFixedCostAllocation').innerText = formatCurrency(allocation);
+        return allocation;
+    };
+    
+    const generateSellingPriceSuggestions = (hpp) => {
+        sellingPriceSuggestions.innerHTML = ''; // Clear previous suggestions
+        if (hpp <= 0 || !isFinite(hpp)) return;
+
+        const suggestions = [
+            { margin: 0.30, label: "Harga Kompetitif", note: "Margin lebih rendah, cocok untuk volume penjualan tinggi." },
+            { margin: 0.50, label: "Harga Ideal", note: "Keseimbangan antara profit dan daya saing harga." },
+            { margin: 1.0, label: "Harga Premium", note: "Margin tinggi, cocok untuk produk dengan nilai jual unik." }
+        ];
+
+        suggestions.forEach((sugg, index) => {
+            const sellingPrice = hpp * (1 + sugg.margin);
+            const profit = sellingPrice - hpp;
+            const marginPercent = ((profit / sellingPrice) * 100).toFixed(1);
+
+            const div = document.createElement('div');
+            div.className = `p-4 border rounded-lg mb-3 ${index === 1 ? 'border-blue-500 bg-blue-50' : 'border-gray-200'}`;
+            div.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="font-bold text-lg">${sugg.label}</h3>
+                        <p class="text-2xl font-bold ${index === 1 ? 'text-blue-600' : 'text-gray-800'}">${formatCurrency(sellingPrice)}</p>
+                    </div>
+                    <button class="btn btn-primary select-price-btn" data-price="${sellingPrice.toFixed(0)}">Pilih</button>
+                </div>
+                <div class="text-sm mt-3 pt-3 border-t">
+                    <p><strong>Profit:</strong> ${formatCurrency(profit)}</p>
+                    <p><strong>Margin:</strong> ${marginPercent}%</p>
+                    <p class="text-gray-500 mt-1">${sugg.note}</p>
+                </div>
+            `;
+            sellingPriceSuggestions.appendChild(div);
+        });
+        
+        // Add listeners to new buttons
+        document.querySelectorAll('.select-price-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                chosenSellingPriceInput.value = this.dataset.price;
+                chosenSellingPriceInput.dispatchEvent(new Event('input')); // Trigger update
+                chosenSellingPriceInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+    };
+    
+    const calculateProjections = (hpp, totalFixedCost) => {
+        const targetProfit = parseFloat(targetNetProfitInput.value) || 0;
+        const sellingPrice = parseFloat(chosenSellingPriceInput.value) || 0;
+        
+        if (sellingPrice <= hpp) {
+            // Reset projection fields if selling price is not profitable
+            document.getElementById('dailySalesTarget').innerText = "N/A";
+            document.getElementById('monthlyRevenue').innerText = "N/A";
+            document.getElementById('monthlyProductionCost').innerText = "N/A";
+            document.getElementById('monthlyFixedCost').innerText = formatCurrency(totalFixedCost);
+            document.getElementById('projectedNetProfit').innerText = "N/A";
+            updateChart(0,0,0);
+            return {
+                unitsToSell: 0,
+                monthlyRevenue: 0,
+                projectedProfit: 0
+            };
+        }
+        
+        const profitPerUnit = sellingPrice - hpp;
+        const unitsToSell = (targetProfit + totalFixedCost) / profitPerUnit;
+        
+        const monthlyRevenue = unitsToSell * sellingPrice;
+        const monthlyVariableCost = unitsToSell * (hpp - (totalFixedCost / (parseFloat(salesTargetInput.value) || 1)));
+        const projectedProfit = monthlyRevenue - monthlyVariableCost - totalFixedCost;
+        
+        document.getElementById('dailySalesTarget').innerText = `${Math.ceil(unitsToSell / 30).toLocaleString('id-ID')} unit`;
+        document.getElementById('monthlyRevenue').innerText = formatCurrency(monthlyRevenue);
+        document.getElementById('monthlyProductionCost').innerText = formatCurrency(monthlyVariableCost);
+        document.getElementById('monthlyFixedCost').innerText = formatCurrency(totalFixedCost);
+        document.getElementById('projectedNetProfit').innerText = formatCurrency(projectedProfit);
+        
+        return { unitsToSell, monthlyRevenue, projectedProfit };
+    };
+
+    const createChart = () => {
+        const ctx = document.getElementById('projectionChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Kondisi Sepi (70%)', 'On Target (100%)', 'Kondisi Ramai (130%)'],
+                datasets: [{
+                    label: 'Proyeksi Laba Bersih',
+                    data: [0, 0, 0],
+                    backgroundColor: [
+                        'rgba(255, 159, 64, 0.6)',
+                        'rgba(54, 162, 235, 0.6)',
+                        'rgba(75, 192, 192, 0.6)'
+                    ],
+                    borderColor: [
+                        'rgba(255, 159, 64, 1)',
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(75, 192, 192, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value, index, values) {
+                                return 'Rp ' + (value / 1000000).toLocaleString('id-ID') + ' Jt';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += formatCurrency(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const updateChart = (targetProfit) => {
+        if (!isFinite(targetProfit)) targetProfit = 0;
+        chart.data.datasets[0].data = [
+            targetProfit * 0.7,
+            targetProfit,
+            targetProfit * 1.3
+        ];
+        chart.update();
+    }
+    
+    const saveCalculation = () => {
+        const data = {
+            productName: document.getElementById('productName').value,
+            productType: document.getElementById('productType').value,
+            variableCosts: Array.from(document.querySelectorAll('#variableCostsContainer > div')).map(row => ({
+                name: row.children[0].value,
+                price: parseFloat(row.children[1].value) || 0
+            })).filter(item => item.name),
+            totalVariableCost: calculateVariableCosts(),
+            salesTarget: parseFloat(salesTargetInput.value) || 0,
+            fixedCosts: Array.from(document.querySelectorAll('#fixedCostsContainer > div')).map(row => ({
+                name: row.children[0].value,
+                price: parseFloat(row.children[1].value) || 0
+            })).filter(item => item.name),
+            totalFixedCost: calculateFixedCosts(),
+            hpp: parseFloat(document.getElementById('totalHPP').innerText.replace(/[^0-9,-]+/g,"").replace(",", ".")),
+            targetNetProfit: parseFloat(targetNetProfitInput.value) || 0,
+            chosenSellingPrice: parseFloat(chosenSellingPriceInput.value) || 0,
+            projections: {
+                dailySalesTarget: document.getElementById('dailySalesTarget').innerText,
+                monthlyRevenue: document.getElementById('monthlyRevenue').innerText,
+                monthlyProductionCost: document.getElementById('monthlyProductionCost').innerText,
+                monthlyFixedCost: document.getElementById('monthlyFixedCost').innerText,
+                projectedNetProfit: document.getElementById('projectedNetProfit').innerText,
+            },
+            timestamp: new Date().toISOString()
+        };
+
+        const dataString = JSON.stringify(data, null, 2);
+        const blob = new Blob([dataString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const productName = data.productName.replace(/ /g, '_') || 'perhitungan';
+        const date = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `HPP_${productName}_${date}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        alert('File JSON berisi ringkasan perhitungan telah diunduh.');
+    };
+    
+    saveButton.addEventListener('click', saveCalculation);
+
+
+    // --- MASTER RECALCULATION FUNCTION ---
+    function recalculateAll() {
+        // Step 1: Calculate costs
+        const totalVariableCost = calculateVariableCosts();
+        const totalFixedCost = calculateFixedCosts();
+        
+        // Step 2: Calculate HPP
+        const fixedCostAllocation = calculateFixedCostAllocation(totalFixedCost);
+        const totalHPP = totalVariableCost + fixedCostAllocation;
+        document.getElementById('totalHPP').innerText = formatCurrency(totalHPP);
+        
+        // Step 3: Generate Suggestions
+        generateSellingPriceSuggestions(totalHPP);
+        
+        // Step 4: Calculate Projections
+        const projections = calculateProjections(totalHPP, totalFixedCost);
+        
+        // Step 5: Update Chart
+        updateChart(projections.projectedProfit);
+    }
+    
+    // Run on load
+    initialize();
+});
+</script>
+
+</body>
+</html>
